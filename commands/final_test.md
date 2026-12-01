@@ -38,9 +38,10 @@
 1. 프로젝트 유형 확인: 프론트(Next.js/Vite) / 백엔드(FastAPI) / 풀스택.
 2. 변경 범위: `git log --oneline <since>..HEAD`, `git diff --stat <since>..HEAD` 로 이번 배포에 들어간 기능·파일을 뽑는다.
 3. 엔드포인트·페이지 목록 수집: 라우터(`app/routers/*_route.py`), `src/app/**/page.tsx` 또는 라우트 정의, README. API 명세(`/openapi.json`)는 운영에서 열려 있으면 함께 참고하고, 닫혀 있으면(404) 라우터 코드로 대신한다.
-4. 아래 두 목록을 표로 보여주고 AskUserQuestion 으로 승인받는다 (항목 추가/제외 가능).
+4. 아래 세 목록을 표로 보여주고 AskUserQuestion 으로 승인받는다 (항목 추가/제외 가능).
    - **스모크 대상**: 헬스체크 + 핵심 페이지/API (서비스가 "살아 있는지")
    - **회귀 대상**: 이번 변경이 건드린 기능 + 그 기능과 코드를 공유하는 기존 기능 (grep 으로 호출처 확인)
+   - **화면 비교 대상**: 변경 범위에 화면을 바꾸는 파일(페이지·컴포넌트·스타일·문구)이 있으면 바뀌는 화면마다 한 줄씩 적고, `변경 전` / `변경 후` 를 각각 어디서 볼지(4단계 기준)를 함께 적는다. 없으면 `화면 변경 없음`.
    - 쓰기 동작이 필요한 항목은 `⚠️ 쓰기` 표시 후 별도 동의.
 
 ### 2. 스모크 테스트 (운영, 읽기 전용)
@@ -64,7 +65,52 @@
 2. **E2E 를 운영에 붙이는 경우**: `tests/e2e/**`(또는 `e2e/*.spec.ts`) 중 읽기 전용 spec 만 골라 `BASE_URL=<운영 URL> npx playwright test <spec>`. 쓰기가 섞인 spec 은 실행하지 않고 목록만 보고.
 3. **변경 기능 수동 회귀 (운영, Playwright)**: 1단계 회귀 대상 각각에 대해 사용자 관점 흐름(진입 → 조회 → 필터/페이지네이션 → 상세)을 따라가며 기대 결과를 확인한다. 이전 동작과 비교가 필요하면 `git show <since>:<파일>` 로 이전 로직을 근거로 기대값을 정한다.
 
-### 4. 판정
+### 4. 화면 변경 전·후 스크린샷 (화면이 바뀐 경우만)
+1단계의 화면 비교 대상이 `화면 변경 없음` 이면 이 단계를 건너뛴다.
+
+- **어디서 찍나**: `변경 후` 는 이번 변경(HEAD)이 반영된 화면, `변경 전` 은 이번 변경 직전에 운영에 떠 있던 화면이다.
+  - 배포 전: 운영 URL 이 `변경 전`, 프리뷰·스테이징 URL 이 `변경 후`.
+  - 배포 후: 운영 URL 이 `변경 후`. `변경 전` 은 직전 배포 URL(Vercel 처럼 배포마다 남는 고정 URL) → 없으면 직전 배포 커밋(모르면 `<since>`)을 `git worktree add <저장소 밖 임시 경로> <커밋>` 으로 띄운 로컬 순으로 찾는다. 로컬에는 운영 자격증명이 든 `.env` 를 복사하지 않고, 끝나면 서버를 끄고 `git worktree remove` 로 지운다.
+  - `변경 전` 화면의 커밋이 `<since>` 와 다르면 그 커밋을 보고에 적고, 예상 변경을 `<그 커밋>..HEAD` 기준으로 다시 잡는다. 커밋을 확인하지 못하면 `확인 못 함` 으로 적는다.
+  - `변경 전` 을 볼 방법이 없으면 그 화면은 `SKIP(변경 전 화면 없음)` 으로 기록하고, 합치지 않고 `변경 후` 한 장만 `.playwright-mcp/final_test/pair/<번호>_<화면>_<폭>_after_only.png` 로 찍는다. 다른 화면으로 대신 채우지 않는다.
+  - 운영이 아닌 쪽(직전 배포·프리뷰·로컬)이 빈 화면·에러로 뜨면 console·network 를 보고, 도메인·데이터가 운영과 달라 생긴 것이면 `SKIP(환경 불일치)` 로 적고 그 화면은 합치지 않는다.
+- **짝 맞추기**: 한 묶음의 두 장은 같은 경로, 같은 폭(375 / 1440), 같은 상태(로그인 여부, 열린 탭·모달)에서 `fullPage: true`, `scale: "css"` 로 찍는다. 바뀐 곳이 모달·드롭다운처럼 조작 뒤에만 보이면 양쪽에서 같은 조작을 한 뒤 찍는다.
+- **안전**: 이 단계에서 여는 모든 URL(운영·프리뷰·스테이징·직전 배포·로컬)은 쓰기 차단을 건 상태로 연다. 프리뷰와 직전 배포도 운영 데이터에 붙어 있을 수 있다. 브라우저를 다시 띄웠으면 차단을 다시 걸고 확인한다. 실제 사용자 개인정보가 보이는 화면은 찍지 않고 `SKIP` 사유로 남긴다.
+- **찍기**: Playwright MCP 는 작업 폴더 밖에 저장하지 못한다. `browser_take_screenshot` 의 `filename` 을 `.playwright-mcp/final_test/<번호>_<화면>_<폭>_before.png` / `..._after.png` 로 주어 원본 두 장을 찍는다 (예: `01_posts_1440_before.png`). `<화면>` 은 영문 소문자·숫자·`-` 만 쓴다. 한글이나 공백이 들어가면 합칠 때 파일을 찾지 못한다.
+- **한 장으로 합치기**: 묶음 하나는 왼쪽 `변경 전`, 오른쪽 `변경 후` 가 나란히 든 PNG 한 장이다. 아래 경로를 한 번 걸어 두고, 묶음마다 `browser_navigate` 로 `http://final-test.invalid/?n=<번호>_<화면>_<폭>` 을 연 뒤 `browser_take_screenshot`(`fullPage: true`, `scale: "css"`)으로 `.playwright-mcp/final_test/pair/<번호>_<화면>_<폭>.png` 에 찍는다. 브라우저나 탭을 새로 열었으면 다시 건다.
+  ```js
+  // browser_run_code 계열 도구로 실행. DIR 의 <작업 폴더> 는 Claude Code 를 연 작업 폴더의 절대 경로로 바꾼다.
+  // final-test.invalid 는 실재하지 않는 주소다. 요청을 가로채 로컬 파일로 답하므로 밖으로 나가지 않는다.
+  async (page) => {
+    const DIR = "<작업 폴더>/.playwright-mcp/final_test";
+    await page.route((url) => url.hostname === "final-test.invalid", (route) => {
+      const { pathname, searchParams } = new URL(route.request().url());
+      if (pathname !== "/") return route.fulfill({ path: DIR + pathname }).catch(() => route.fulfill({ status: 404 }));
+      const n = searchParams.get("n");
+      if (!/^[\w-]+$/.test(n ?? "")) return route.fulfill({ status: 400, contentType: "text/plain; charset=utf-8", body: "n 은 영문·숫자·_·- 만 쓴다" });
+      return route.fulfill({
+        contentType: "text/html; charset=utf-8",
+        body: `<style>body{display:flex;gap:24px;width:max-content;margin:0;padding:24px;background:#fff;font:700 28px sans-serif;align-items:flex-start}figure{margin:0}figcaption{margin-bottom:12px}img{display:block;border:1px solid #999}</style>
+  <figure><figcaption>변경 전</figcaption><img src="/${n}_before.png" alt="${n}_before.png 없음"></figure>
+  <figure><figcaption>변경 후</figcaption><img src="/${n}_after.png" alt="${n}_after.png 없음"></figure>`,
+      });
+    });
+  }
+  ```
+- **확인**: 합친 PNG 를 Read 로 열어 두 화면이 모두 들어갔는지 보고(원본이 없으면 그 자리에 `… 없음` 글자만 찍힌다. `_after_only` 는 한 화면만 든 것이 정상), 차이가 1단계에서 예상한 변경과 맞는지 비교한다. 예상에 없던 차이(깨진 레이아웃, 사라진 요소)는 `FAIL` 로 5단계에 넘긴다.
+- **Desktop 으로 옮기기**: 합친 PNG 만 옮기고 원본 두 장은 지운다. Claude Code 를 연 작업 폴더에서 실행하고, 작업 폴더에 사본을 남기지 않는다.
+  ```bash
+  SRC=.playwright-mcp/final_test
+  DEST=~/Desktop/final_test_$(basename "$(git rev-parse --show-toplevel)")_$(date +%Y%m%d-%H%M)
+  ls "$SRC"/pair/*.png >/dev/null && mkdir -p "$DEST" && mv -n "$SRC"/pair/*.png "$DEST"/ && rmdir "$SRC"/pair && rm -r "$SRC" && ls "$DEST"
+  ```
+  ```
+  ~/Desktop/final_test_<프로젝트>_<YYYYMMDD-HHmm>/
+  ├── 01_<화면>_1440.png   # 한 장 안에 왼쪽 변경 전 · 오른쪽 변경 후
+  └── 01_<화면>_375.png
+  ```
+
+### 5. 판정
 - 모든 항목을 `PASS` / `FAIL` / `SKIP(사유)` 로 기록한다. "대충 됨"은 없다.
 - **FAIL 이 하나라도 있으면**:
   - 재현 조건(URL, 요청, 응답 코드/본문 요약)을 정리한다.
@@ -72,7 +118,7 @@
   - 원인 분석이 필요하면 `/root_cause` 로 넘긴다 (이 커맨드 안에서 수정하지 않는다).
 - `SKIP` 은 실패가 아니지만 보고에 반드시 사유를 남긴다 (예: 쓰기 동작 미승인, 테스트 계정 없음).
 
-### 5. 보고 (아래 형식 그대로 출력)
+### 6. 보고 (아래 형식 그대로 출력)
 
 ```
 ## 최종 테스트 결과: ✅ 배포 OK / ⚠️ 조건부 OK / ❌ 롤백·핫픽스 필요
@@ -85,7 +131,9 @@
 | 스모크 | ... | PASS | ... |
 | 회귀-자동 | pytest | PASS | 132 passed |
 | 회귀-수동 | ... | FAIL(P1) | ... |
+| 화면 비교 | 글 목록 1440 | PASS | 01_posts_1440.png — 카드 간격만 변경 |
 
+- 화면 변경 스크린샷: ~/Desktop/final_test_<프로젝트>_<YYYYMMDD-HHmm>/ (N 묶음, 변경 전 커밋 <sha> / 확인 못 함) / 화면 변경 없음
 - 실패 항목 재현 조건: ...
 - SKIP 항목과 사유: ...
 - 권고 조치: 롤백 / 핫픽스 / 후속 티켓 / 없음
@@ -99,4 +147,5 @@
 - 동의 없이 운영에 쓰기 요청을 보내거나 부하를 주는 것.
 - 특정 호스트만 막아 두고 다른 호스트로 나가는 쓰기(조회수·방문 통계 포함)를 놓치는 것.
 - 빌드·lint·타입체크 통과만으로 회귀 PASS 처리하는 것.
+- 한쪽만 찍었거나 경로·폭·상태가 다른 두 장을 한 묶음으로 합치는 것.
 - FAIL 을 발견하고 이 커맨드 안에서 운영 코드를 수정·재배포하는 것.
