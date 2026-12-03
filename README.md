@@ -100,6 +100,7 @@ ai_setting/
 | 7 | OMC, Figma, Product Management(기획) 플러그인 설치 + 기획 플러그인 스킬 설명 한글화 |
 | 8 | MCP 서버 등록 (Playwright, GitHub CLI, GWS CLI, Notion, Atlassian) + Skill Creator 플러그인 |
 | 9 | 디자인 스택: taste-skill(`design-taste-frontend`), Impeccable 플러그인, Framelink(Figma) MCP (`FIGMA_API_KEY` 있을 때만) |
+| 10 | 보안 감사 스킬: `cloudflare/security-audit-skill` (스킬 `security-audit`) |
 
 ## MCP 서버
 
@@ -209,6 +210,26 @@ claude plugin install product-management@knowledge-work-plugins
 ```
 /security_daily
 /security_daily ~/projects 최근 3일
+```
+
+## 보안 감사 스킬
+
+Cloudflare 공식 `security-audit` 스킬 ([cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill)). 10단계에서 `~/.claude/skills/security-audit` 에 설치된다.
+
+```bash
+npx -y skills add cloudflare/security-audit-skill --skill security-audit --agent claude-code -g -y
+```
+
+- 보안 질문·특정 코드 리뷰는 **가이드 모드**로 동작한다. 산출물 파일을 만들지 않는다.
+- "이 코드베이스 보안 감사해줘"처럼 전체 감사·모의해킹·리포트를 명시적으로 요청하면 **전체 감사 모드**(정찰 → 커버리지 기반 헌팅 → 반증 검증 → `findings.json` → 독립 재검증 → 리포트 6단계)로 동작한다. 서브에이전트를 여러 개 띄우므로 비용이 크다.
+- 전체 감사 산출물은 기본 `~/security-audit-skill/<레포명>/run-<N>/` 에 저장된다. 레포 안에는 사용자가 경로를 직접 지정하고 그 디렉터리 전체가 git 에서 무시될 때만 쓴다. 아니면 외부 경로를 다시 묻는다.
+- 대상 코드 실행(빌드·테스트·퍼저 등)은 OS 수준 샌드박스가 외부 네트워크 차단·허용 목록 환경변수·scratch 경로에만 쓰기·CPU/메모리/시간 제한을 모두 갖출 때만 한다. 하나라도 없으면 실행하지 않고 해당 후보를 `needs_validation` 으로 남긴다.
+- `/security_daily` 는 새로 공개된 CVE·보안 이슈가 내 의존성·운영 환경에 해당하는지 대조하는 커맨드이고, `security-audit` 는 내 코드 자체의 취약점을 찾는 스킬이다.
+
+```
+이 레포 보안 감사해줘
+./src 의 인증 흐름에서 취약점 찾아줘
+보안 감사 결과를 ~/audits/my-project 에 저장해줘
 ```
 
 ## License
