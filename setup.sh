@@ -11,7 +11,7 @@ NC='\033[0m'
 step() { echo -e "\n${GREEN}[$1/$TOTAL] $2${NC}"; }
 warn() { echo -e "${YELLOW}⚠ $1${NC}"; }
 
-TOTAL=9
+TOTAL=10
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # 1. Claude Code 설치 확인
@@ -162,6 +162,10 @@ if [ -n "$FIGMA_API_KEY" ]; then
 else
   warn "FIGMA_API_KEY 미설정 — Framelink 등록 건너뜀 (export FIGMA_API_KEY=... 후 재실행)"
 fi
+
+# 10. 보안 감사 스킬
+step 10 "보안 감사 스킬 (cloudflare/security-audit-skill)"
+npx -y skills add cloudflare/security-audit-skill --skill security-audit --agent claude-code -g -y 2>/dev/null || warn "security-audit 스킬 설치 실패"
 
 echo ""
 echo -e "${GREEN}=== 세팅 완료! ===${NC}"
