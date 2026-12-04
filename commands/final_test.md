@@ -74,10 +74,46 @@
   - `변경 전` 화면의 커밋이 `<since>` 와 다르면 그 커밋을 보고에 적고, 예상 변경을 `<그 커밋>..HEAD` 기준으로 다시 잡는다. 커밋을 확인하지 못하면 `확인 못 함` 으로 적는다.
   - `변경 전` 을 볼 방법이 없으면 그 화면은 `SKIP(변경 전 화면 없음)` 으로 기록하고, 합치지 않고 `변경 후` 한 장만 `.playwright-mcp/final_test/pair/<번호>_<화면>_<폭>_after_only.png` 로 찍는다. 다른 화면으로 대신 채우지 않는다.
   - 운영이 아닌 쪽(직전 배포·프리뷰·로컬)이 빈 화면·에러로 뜨면 console·network 를 보고, 도메인·데이터가 운영과 달라 생긴 것이면 `SKIP(환경 불일치)` 로 적고 그 화면은 합치지 않는다.
-- **짝 맞추기**: 한 묶음의 두 장은 같은 경로, 같은 폭(375 / 1440), 같은 상태(로그인 여부, 열린 탭·모달)에서 `fullPage: true`, `scale: "css"` 로 찍는다. 바뀐 곳이 모달·드롭다운처럼 조작 뒤에만 보이면 양쪽에서 같은 조작을 한 뒤 찍는다.
+- **짝 맞추기**: 한 묶음의 두 장은 같은 경로, 같은 폭(375 / 1440), 같은 상태(로그인 여부, 열린 탭·모달, 스크롤 위치)에서 `fullPage: true`, `scale: "css"` 로 찍는다. 바뀐 곳이 모달·드롭다운처럼 조작 뒤에만 보이면 양쪽에서 같은 조작을 한 뒤 찍는다.
 - **안전**: 이 단계에서 여는 모든 URL(운영·프리뷰·스테이징·직전 배포·로컬)은 쓰기 차단을 건 상태로 연다. 프리뷰와 직전 배포도 운영 데이터에 붙어 있을 수 있다. 브라우저를 다시 띄웠으면 차단을 다시 걸고 확인한다. 실제 사용자 개인정보가 보이는 화면은 찍지 않고 `SKIP` 사유로 남긴다.
+- **바뀐 곳 표시**: `변경 후`(`_after_only` 포함)를 찍기 직전에 아래 코드로 이번 변경으로 바뀐 요소 둘레에 자홍색 테두리 상자를 얹는다. `변경 전` 에는 걸지 않는다. 화면 위에 상자를 그릴 뿐 서버로 가는 요청은 없다.
+  - `SELECTORS` 는 1단계 diff 에서 바뀐 요소를 가리키는 CSS 선택자다. class 로 잡기 어려우면 `a[href="/posts"]`, `[aria-label="…"]`, `main > section:nth-of-type(2)` 같은 속성·구조 선택자를 쓴다.
+  - 바뀐 요소만, 화면에 보이는 것만 잡히게 좁힌다. 상자는 요소가 놓인 자리에 그리므로 접힌 아코디언 안, 캐러셀의 가려진 칸, 닫힌 메뉴 안의 같은 링크처럼 눈에 안 보이는 요소가 함께 잡히면 빈 자리에 상자가 생긴다. 지워진 요소는 그것이 있던 자리를 감싸는 가장 가까운 부모를, 화면 전체가 바뀌었으면 `body` 를 잡는다.
+  - 반환값은 `<선택자>: N개` 목록이고, N 은 그린 상자 수다. `display:none` 처럼 크기가 없거나 페이지 밖에 있는 요소는 그리지 않고 세지도 않는다. N 이 화면에서 바뀐 요소 수와 다르면 선택자를 고쳐 다시 실행한다. 다시 실행하면 앞서 그린 상자는 지워진다. 목록 대신 에러가 났으면 일부만 그려졌을 수 있으니 고쳐서 다시 실행한다.
+  - `0개` 가 맞는 경우도 있다. 그 폭에서는 원래 안 보이는 요소(데스크톱 전용 사이드바 등)면 그 선택자를 뺀다. 선택자가 하나도 남지 않으면 표시 없이 찍고, 보고의 그 화면 근거 칸에 `이 폭에서는 바뀐 곳 안 보임` 으로 적는다.
+  - 상자는 그린 순간의 위치에 고정된다. 폭 변경, 스크롤, 모달·탭 조작을 모두 끝낸 뒤 마지막에 실행하고, 그 뒤에 무엇이든 바꿨으면 다시 실행한다.
+  ```js
+  // browser_evaluate 로 실행. SELECTORS 를 바뀐 요소의 CSS 선택자로 바꾼다.
+  () => {
+    const SELECTORS = ["<선택자>"];
+    document.querySelectorAll("[data-final-test-mark]").forEach((m) => m.remove());
+    // 페이지 크기는 예전 상자를 지운 뒤에 잰다. 폭을 줄였을 때 남은 상자가 페이지를 넓혀 놓기 때문이다
+    const { scrollWidth: W, scrollHeight: H } = document.scrollingElement;
+    return SELECTORS.map((s) => {
+      let n = 0;
+      for (const el of document.querySelectorAll(s)) {
+        const r = el.getBoundingClientRect();
+        // 요소에서 페이지 안에 든 부분. 1px 에 못 미치면(크기 없음, 페이지 밖) 그리지 않는다
+        const x1 = Math.max(0, r.left + scrollX);
+        const y1 = Math.max(0, r.top + scrollY);
+        const x2 = Math.min(W, r.right + scrollX);
+        const y2 = Math.min(H, r.bottom + scrollY);
+        if (x2 - x1 < 1 || y2 - y1 < 1) continue;
+        // 요소 바깥 8px 에 그리되 페이지 밖으로 나가지 않게 자른다
+        const left = Math.max(0, x1 - 8);
+        const top = Math.max(0, y1 - 8);
+        const m = document.createElement("div");
+        m.dataset.finalTestMark = "";
+        m.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:${Math.min(W, x2 + 8) - left}px;height:${Math.min(H, y2 + 8) - top}px;box-sizing:border-box;border:4px solid #f0f;z-index:2147483647;pointer-events:none`;
+        document.documentElement.append(m);
+        n++;
+      }
+      return `${s}: ${n}개`;
+    });
+  }
+  ```
 - **찍기**: Playwright MCP 는 작업 폴더 밖에 저장하지 못한다. `browser_take_screenshot` 의 `filename` 을 `.playwright-mcp/final_test/<번호>_<화면>_<폭>_before.png` / `..._after.png` 로 주어 원본 두 장을 찍는다 (예: `01_posts_1440_before.png`). `<화면>` 은 영문 소문자·숫자·`-` 만 쓴다. 한글이나 공백이 들어가면 합칠 때 파일을 찾지 못한다.
-- **한 장으로 합치기**: 묶음 하나는 왼쪽 `변경 전`, 오른쪽 `변경 후` 가 나란히 든 PNG 한 장이다. 아래 경로를 한 번 걸어 두고, 묶음마다 `browser_navigate` 로 `http://final-test.invalid/?n=<번호>_<화면>_<폭>` 을 연 뒤 `browser_take_screenshot`(`fullPage: true`, `scale: "css"`)으로 `.playwright-mcp/final_test/pair/<번호>_<화면>_<폭>.png` 에 찍는다. 브라우저나 탭을 새로 열었으면 다시 건다.
+- **한 장으로 합치기**: 묶음 하나는 왼쪽 `변경 전`, 오른쪽 `변경 후` 가 나란히 든 PNG 한 장이다. `변경 후` 제목 옆에는 테두리 범례(`바뀐 곳`)가 붙는다. 상자를 하나도 그리지 않은 묶음은 주소 끝에 `&nomark` 를 붙여 범례를 뺀다. 아래 경로를 한 번 걸어 두고, 묶음마다 `browser_navigate` 로 `http://final-test.invalid/?n=<번호>_<화면>_<폭>` 을 연 뒤 `browser_take_screenshot`(`fullPage: true`, `scale: "css"`)으로 `.playwright-mcp/final_test/pair/<번호>_<화면>_<폭>.png` 에 찍는다. 브라우저나 탭을 새로 열었으면 다시 건다.
   ```js
   // browser_run_code 계열 도구로 실행. DIR 의 <작업 폴더> 는 Claude Code 를 연 작업 폴더의 절대 경로로 바꾼다.
   // final-test.invalid 는 실재하지 않는 주소다. 요청을 가로채 로컬 파일로 답하므로 밖으로 나가지 않는다.
@@ -90,14 +126,14 @@
       if (!/^[\w-]+$/.test(n ?? "")) return route.fulfill({ status: 400, contentType: "text/plain; charset=utf-8", body: "n 은 영문·숫자·_·- 만 쓴다" });
       return route.fulfill({
         contentType: "text/html; charset=utf-8",
-        body: `<style>body{display:flex;gap:24px;width:max-content;margin:0;padding:24px;background:#fff;font:700 28px sans-serif;align-items:flex-start}figure{margin:0}figcaption{margin-bottom:12px}img{display:block;border:1px solid #999}</style>
+        body: `<style>body{display:flex;gap:24px;width:max-content;margin:0;padding:24px;background:#fff;font:700 28px sans-serif;align-items:flex-start}figure{margin:0}figcaption{margin-bottom:12px}img{display:block;border:1px solid #999}small{margin-left:12px;padding:2px 10px;border:4px solid #f0f;font-size:18px;vertical-align:middle}</style>
   <figure><figcaption>변경 전</figcaption><img src="/${n}_before.png" alt="${n}_before.png 없음"></figure>
-  <figure><figcaption>변경 후</figcaption><img src="/${n}_after.png" alt="${n}_after.png 없음"></figure>`,
+  <figure><figcaption>변경 후${searchParams.has("nomark") ? "" : "<small>바뀐 곳</small>"}</figcaption><img src="/${n}_after.png" alt="${n}_after.png 없음"></figure>`,
       });
     });
   }
   ```
-- **확인**: 합친 PNG 를 Read 로 열어 두 화면이 모두 들어갔는지 보고(원본이 없으면 그 자리에 `… 없음` 글자만 찍힌다. `_after_only` 는 한 화면만 든 것이 정상), 차이가 1단계에서 예상한 변경과 맞는지 비교한다. 예상에 없던 차이(깨진 레이아웃, 사라진 요소)는 `FAIL` 로 5단계에 넘긴다.
+- **확인**: 합친 PNG 를 Read 로 열어 두 화면이 모두 들어갔는지 보고(원본이 없으면 그 자리에 `… 없음` 글자만 찍힌다. `_after_only` 는 한 화면만 든 것이 정상), 차이가 1단계에서 예상한 변경과 맞는지 비교한다. 예상에 없던 차이(깨진 레이아웃, 사라진 요소)는 `FAIL` 로 5단계에 넘긴다. 자홍색 테두리가 바뀐 곳을 둘러싸고 있는지도 본다. 어긋났거나 빈 자리에 찍혔으면 선택자를 고쳐 그 묶음을 다시 찍는다. 고쳐도 안 되면 `SELECTORS` 를 `[]` 로 실행해 상자를 지우고 `변경 후` 를 다시 찍어 `&nomark` 로 합친 뒤, 보고의 그 화면 근거 칸에 `표시 못 함(사유)` 을 적는다. 바뀐 곳이 `<dialog>`·popover 처럼 브라우저 최상위 레이어에 뜬 모달 안이면 상자가 그 밑에 깔려 보이지 않는다. 선택자로는 해결되지 않으니 다시 시도하지 말고, 바로 위 절차(상자 지우기 → `변경 후` 다시 찍기 → `&nomark` 로 합치기)를 밟아 `표시 못 함(최상위 레이어)` 로 적는다.
 - **Desktop 으로 옮기기**: 합친 PNG 만 옮기고 원본 두 장은 지운다. Claude Code 를 연 작업 폴더에서 실행하고, 작업 폴더에 사본을 남기지 않는다.
   ```bash
   SRC=.playwright-mcp/final_test
@@ -106,7 +142,7 @@
   ```
   ```
   ~/Desktop/final_test_<프로젝트>_<YYYYMMDD-HHmm>/
-  ├── 01_<화면>_1440.png   # 한 장 안에 왼쪽 변경 전 · 오른쪽 변경 후
+  ├── 01_<화면>_1440.png   # 한 장 안에 왼쪽 변경 전 · 오른쪽 변경 후(바뀐 곳에 자홍색 테두리)
   └── 01_<화면>_375.png
   ```
 
