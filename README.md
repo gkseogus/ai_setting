@@ -82,7 +82,7 @@ ai_setting/
 ├── claude/                         # Claude Code 세팅
 │   ├── claude-setup.md             # 설치 및 설정 가이드 (상세)
 │   ├── product-management-ko.sh    # 기획 플러그인 스킬 설명 한글화
-│   ├── ponytail-ko.sh              # ponytail 플러그인 스킬 설명 한글화 (직접 설치한 경우 수동 실행, 플러그인 업데이트 후 재실행)
+│   ├── ponytail-ko.sh              # ponytail 플러그인 스킬 설명 한글화 (플러그인 업데이트 후 재실행)
 │   └── settings.local.json         # 권한 설정 템플릿
 ├── LICENSE                         # MIT
 └── README.md
@@ -98,7 +98,7 @@ ai_setting/
 | 4 | `~/.claude/settings.local.json` 복사 (권한 설정) |
 | 5 | `~/CLAUDE.md` 생성 (프론트엔드/백엔드/에러 처리 룰 참조, 기존 파일은 `~/CLAUDE.md.bak` 로 백업) |
 | 6 | `commands/*.md` 전부를 `{{AI_SETTING_DIR}}` → clone 경로로 치환해 `~/.claude/commands/` 에 등록 + `~/.claude/ai_setting.local.md` 가 없으면 예시 복사 |
-| 7 | OMC, Figma, Product Management(기획) 플러그인 설치 + 기획 플러그인 스킬 설명 한글화 |
+| 7 | OMC, Figma, Product Management(기획), Ponytail(최소 코드 모드) 플러그인 설치 + 기획·Ponytail 스킬 설명 한글화 |
 | 8 | MCP 서버 등록 (Playwright, GitHub CLI, GWS CLI, Notion, Atlassian) + Skill Creator 플러그인 |
 | 9 | 디자인 스택: taste-skill(`design-taste-frontend`), Impeccable 플러그인, Framelink(Figma) MCP (`FIGMA_API_KEY` 있을 때만) |
 | 10 | 보안 감사 스킬: `cloudflare/security-audit-skill` (스킬 `security-audit`) |
