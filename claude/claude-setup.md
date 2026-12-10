@@ -52,6 +52,16 @@ claude plugin install product-management@knowledge-work-plugins
 ./claude/product-management-ko.sh
 ```
 
+### Ponytail (최소 코드 모드)
+
+```bash
+claude plugin marketplace add DietrichGebert/ponytail
+claude plugin install ponytail@ponytail
+./claude/ponytail-ko.sh
+```
+
+설치하면 모든 세션에서 `full` 강도로 켜진다. 강도는 `/ponytail lite|full|ultra` 로 바꾸고, "stop ponytail" 이라고 하면 그 세션에서만 꺼진다. 마지막 줄은 영어 스킬 설명을 한글로 바꾼다 (setup.sh 가 자동 실행, 플러그인 업데이트 후에는 다시 실행).
+
 ## 3. settings.json
 
 `~/.claude/settings.json` 에 아래 내용 저장:
