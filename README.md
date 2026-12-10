@@ -82,6 +82,7 @@ ai_setting/
 ├── claude/                         # Claude Code 세팅
 │   ├── claude-setup.md             # 설치 및 설정 가이드 (상세)
 │   ├── product-management-ko.sh    # 기획 플러그인 스킬 설명 한글화
+│   ├── ponytail-ko.sh              # ponytail 플러그인 스킬 설명 한글화 (직접 설치한 경우 수동 실행, 플러그인 업데이트 후 재실행)
 │   └── settings.local.json         # 권한 설정 템플릿
 ├── LICENSE                         # MIT
 └── README.md
