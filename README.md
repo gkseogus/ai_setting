@@ -132,7 +132,7 @@ ai_setting/
 | `/backend_convention` | 백엔드 컨벤션 기준으로 코드 검토 및 자동 수정 (레이어 분리, 상수 분리, 리턴 타입, 네이밍, 린트 + 문서·테스트 동반 갱신 검사) |
 | `/ssh-rds-tunnel` | RDS 터널 연결 — SSM 포트포워딩 또는 베스천 SSH 방식 자동 분기 (등록 목록은 개인 설정 파일, 목록에서 선택 또는 직접 입력) |
 | `/notion_diary` | 현재 세션에서 한 작업을 노션 일지(`일지 > YYYY-MM > YYYY-MM-DD`)에 음슴체로 비개발자도 볼 수 있게 자동 정리 |
-| `/weekly_report` | 이번 주(월~금) 노션 일지를 모아 대표 보고용 주간 업무 보고서(진행/완료·결론/지연·확인 필요/다음 주 예정/대표 결정 사항)를 평어·개조식으로 재구성해 PDF(기본 `~/Desktop`, 인자로 경로 지정)로 저장 |
+| `/weekly_report` | 이번 주(월~일) 노션 일지를 모아 대표 보고용 주간 업무 보고서(진행/완료·결론/지연·확인 필요/다음 주 예정/대표 결정 사항)를 평어·개조식으로 재구성해 PDF(기본 `~/Desktop`, 인자로 경로 지정)로 저장 |
 | `/jira_project` | 새 기능/이니셔티브 단위로 Jira 에 Epic 1개 + 하위 Story/Task 트리를 한 번에 등록 (사이트·기본 프로젝트·필수 필드는 개인 설정) |
 | `/root_cause` | 에러/버그 발생 시 "뿌리 뽑기 vs 싹 자르기" Triage → 근본 원인 추적(5 Whys + 유사 패턴) → 수정 → 검증(증상 재현 불가/유사/회귀/테스트) → 5항목 보고 |
 | `/aeo_report` | Vercel Observability Edge Requests(Bot Name) → AEO 지표 리포트 PDF. AI 답변엔진(OpenAI/Anthropic/Google/Perplexity 등) 크롤러 유입·점유율·캐시율을 벤더별 집계 + 전체 봇 분류(AI/Search/SEO/Social/Other). 기본 `~/Desktop`, 인자로 프로젝트/기간/경로 지정 |
