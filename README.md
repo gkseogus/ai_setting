@@ -57,6 +57,7 @@ ai_setting/
 ├── template/                       # 템플릿 파일
 │   ├── frontend_conventions.md     # 프론트엔드 글로벌 컨벤션 (14항목, 문서 업데이트·테스트 코드 포함)
 │   ├── backend_conventions.md      # 백엔드 글로벌 컨벤션 (11항목, 상수 분리·문서 업데이트·테스트 코드 포함)
+│   ├── mobile_conventions.md       # 모바일(Flutter) 글로벌 컨벤션 (14항목, 프론트엔드 컨벤션과 같은 절 구성)
 │   ├── error_handling.md           # 에러 처리 룰 (표면 vs 근본 판단, 5단계)
 │   ├── pull_request_template.md    # PR 템플릿 원본
 │   ├── ai_setting.local.example.md # 개인 설정 예시 (setup.sh 가 ~/.claude/ai_setting.local.md 로 복사)
@@ -68,6 +69,7 @@ ai_setting/
 │   ├── create_pr.md                # /create_pr 커맨드
 │   ├── frontend_convention.md      # /frontend_convention 커맨드
 │   ├── backend_convention.md       # /backend_convention 커맨드
+│   ├── mobile_convention.md        # /mobile_convention 커맨드
 │   ├── ssh-rds-tunnel.md           # /ssh-rds-tunnel 커맨드 (SSH/SSM 터널)
 │   ├── notion_diary.md             # /notion_diary 커맨드
 │   ├── weekly_report.md            # /weekly_report 커맨드 (노션 일지 → 주간 보고서 PDF)
@@ -96,7 +98,7 @@ ai_setting/
 | 2 | `~/.claude/commands/`, `~/.claude/hud/` 디렉토리 생성 |
 | 3 | `~/.claude/settings.json` 생성 (플러그인, HUD, 환경변수) |
 | 4 | `~/.claude/settings.local.json` 복사 (권한 설정) |
-| 5 | `~/CLAUDE.md` 생성 (프론트엔드/백엔드/에러 처리 룰 참조, 기존 파일은 `~/CLAUDE.md.bak` 로 백업) |
+| 5 | `~/CLAUDE.md` 생성 (프론트엔드/백엔드/모바일/에러 처리 룰 참조, 기존 파일은 `~/CLAUDE.md.bak` 로 백업) |
 | 6 | `commands/*.md` 전부를 `{{AI_SETTING_DIR}}` → clone 경로로 치환해 `~/.claude/commands/` 에 등록 + `~/.claude/ai_setting.local.md` 가 없으면 예시 복사 |
 | 7 | OMC, Figma, Product Management(기획), Ponytail(최소 코드 모드) 플러그인 설치 + 기획·Ponytail 스킬 설명 한글화 |
 | 8 | MCP 서버 등록 (Playwright, GitHub CLI, GWS CLI, Notion, Atlassian) + Skill Creator 플러그인 |
@@ -130,6 +132,7 @@ ai_setting/
 | `/create_pr` | 커밋 분석 후 PR 템플릿 기반 GitHub PR 자동 생성 |
 | `/frontend_convention` | 프론트엔드 컨벤션 기준으로 코드 검토 및 자동 수정 (상수/타입/훅/API 규칙 + 문서·테스트 동반 갱신 검사) |
 | `/backend_convention` | 백엔드 컨벤션 기준으로 코드 검토 및 자동 수정 (레이어 분리, 상수 분리, 리턴 타입, 네이밍, 린트 + 문서·테스트 동반 갱신 검사) |
+| `/mobile_convention` | 모바일(Flutter) 컨벤션 기준으로 코드 검토 및 자동 수정 (폴더 구조, 상수/네이밍/위젯 분리/상태/API 규칙, `flutter analyze`·`flutter test` + 문서·테스트 동반 갱신 검사) |
 | `/ssh-rds-tunnel` | RDS 터널 연결 — SSM 포트포워딩 또는 베스천 SSH 방식 자동 분기 (등록 목록은 개인 설정 파일, 목록에서 선택 또는 직접 입력) |
 | `/notion_diary` | 현재 세션에서 한 작업을 노션 일지(`일지 > YYYY-MM > YYYY-MM-DD`)에 음슴체로 비개발자도 볼 수 있게 자동 정리 |
 | `/weekly_report` | 이번 주(월~일) 노션 일지를 모아 대표 보고용 주간 업무 보고서(진행/완료·결론/지연·확인 필요/다음 주 예정/대표 결정 사항)를 평어·개조식으로 재구성해 PDF(기본 `~/Desktop`, 인자로 경로 지정)로 저장 |
