@@ -190,6 +190,10 @@ claude plugin install ponytail@ponytail
 백엔드(FastAPI/Python) 프로젝트 작업 시 아래 컨벤션을 반드시 따른다.
 @~/ai_setting/template/backend_conventions.md
 
+## Mobile Conventions
+모바일(Flutter/Dart) 프로젝트 작업 시 아래 컨벤션을 반드시 따른다.
+@~/ai_setting/template/mobile_conventions.md
+
 ## Error Handling — 표면 vs 근본 판단
 모든 에러 / 버그 / 예외를 다룰 때 반드시 아래 룰(Triage → Root Cause → Fix → Verification → Report)을 따른다.
 정밀 검증이 필요한 상황에서는 `/root_cause` 슬래시 커맨드를 호출한다.
@@ -230,6 +234,25 @@ setup.sh 6단계가 저장소 `commands/*.md` 전부를 `{{AI_SETTING_DIR}}` 자
 3. 컨벤션 위반 사항을 찾아 리스트업합니다.
 4. 사용자에게 위반 사항을 보여주고 수정 여부를 확인합니다.
 5. 승인된 항목에 대해 수정을 진행합니다.
+```
+
+### /mobile_convention — 모바일(Flutter) 컨벤션 검토
+
+`~/.claude/commands/mobile_convention.md`:
+
+```markdown
+모바일(Flutter) 컨벤션을 적용하여 현재 프로젝트의 코드를 검토하고 위반 사항을 수정합니다.
+
+## 컨벤션 파일
+@~/ai_setting/template/mobile_conventions.md
+
+## 작업 순서
+1. 위 컨벤션 파일을 읽고 내용을 숙지합니다.
+2. 현재 프로젝트의 lib/ 디렉토리를 탐색합니다. (Flutter 앱이 `mobile/` 같은 하위 폴더에 있으면 `pubspec.yaml` 이 있는 폴더 기준)
+3. 컨벤션 위반 사항을 찾아 리스트업합니다.
+4. 사용자에게 위반 사항을 보여주고 수정 여부를 확인합니다.
+5. 승인된 항목에 대해 수정을 진행합니다.
+6. flutter analyze && flutter test 실행하여 분석 0건·테스트 통과를 확인합니다.
 ```
 
 ### /ssh-rds-tunnel — RDS 터널 연결 (SSH/SSM)
