@@ -41,7 +41,7 @@
 4. 아래 세 목록을 표로 보여주고 AskUserQuestion 으로 승인받는다 (항목 추가/제외 가능).
    - **스모크 대상**: 헬스체크 + 핵심 페이지/API (서비스가 "살아 있는지")
    - **회귀 대상**: 이번 변경이 건드린 기능 + 그 기능과 코드를 공유하는 기존 기능 (grep 으로 호출처 확인)
-   - **화면 비교 대상**: 변경 범위에 화면을 바꾸는 파일(페이지·컴포넌트·스타일·문구)이 있으면 바뀌는 화면마다 한 줄씩 적고, `변경 전` / `변경 후` 를 각각 어디서 볼지(4단계 기준)를 함께 적는다. 없으면 `화면 변경 없음`.
+   - **화면 비교 대상**: 변경 범위에 화면을 바꾸는 파일(페이지·컴포넌트·스타일·문구)이 있으면 바뀌는 화면마다 한 줄씩 적고, `변경 전` / `변경 후` 를 각각 어디서 볼지(4단계 기준)를 함께 적는다. 웹 화면만이 아니라 앱 화면(Flutter `lib/**`·`mobile/lib/**`, React Native 화면 등의 화면·위젯·문구)도 대상이고, 앱 화면은 폭 대신 기기(`android` / `ios`)를 적는다. 없으면 `화면 변경 없음`.
    - 쓰기 동작이 필요한 항목은 `⚠️ 쓰기` 표시 후 별도 동의.
 
 ### 2. 스모크 테스트 (운영, 읽기 전용)
@@ -76,7 +76,14 @@
   - 운영이 아닌 쪽(직전 배포·프리뷰·로컬)이 빈 화면·에러로 뜨면 console·network 를 보고, 도메인·데이터가 운영과 달라 생긴 것이면 `SKIP(환경 불일치)` 로 적고 그 화면은 합치지 않는다.
 - **짝 맞추기**: 한 묶음의 두 장은 같은 경로, 같은 폭(375 / 1440), 같은 상태(로그인 여부, 열린 탭·모달, 스크롤 위치)에서 `fullPage: true`, `scale: "css"` 로 찍는다. 바뀐 곳이 모달·드롭다운처럼 조작 뒤에만 보이면 양쪽에서 같은 조작을 한 뒤 찍는다.
 - **안전**: 이 단계에서 여는 모든 URL(운영·프리뷰·스테이징·직전 배포·로컬)은 쓰기 차단을 건 상태로 연다. 프리뷰와 직전 배포도 운영 데이터에 붙어 있을 수 있다. 브라우저를 다시 띄웠으면 차단을 다시 걸고 확인한다. 실제 사용자 개인정보가 보이는 화면은 찍지 않고 `SKIP` 사유로 남긴다.
-- **바뀐 곳 표시**: `변경 후`(`_after_only` 포함)를 찍기 직전에 아래 코드로 이번 변경으로 바뀐 요소 둘레에 자홍색 테두리 상자를 얹는다. `변경 전` 에는 걸지 않는다. 화면 위에 상자를 그릴 뿐 서버로 가는 요청은 없다.
+- **앱 화면** (모바일 앱이 있는 저장소): 브라우저로 열 수 없다는 이유로 건너뛰지 않는다. 에뮬레이터·시뮬레이터에서 찍는다.
+  - 기기: `~/Library/Android/sdk/emulator/emulator -list-avds` 로 Android 에뮬레이터를, `xcrun simctl list devices` 로 iOS 시뮬레이터를 찾는다. 둘 다 없을 때만 `SKIP(앱 실행 환경 없음)` 이고, 한쪽만 있으면 그쪽만 찍고 다른 쪽에 SKIP 사유를 남긴다.
+  - 빌드: `변경 후` 는 HEAD, `변경 전` 은 지금 사용자 손에 있는 앱 버전의 커밋(출시 태그·버전을 올린 커밋, 모르면 `<since>`)이다. `변경 전` 은 `git worktree add <저장소 밖 임시 경로> <커밋>` 으로 꺼내 빌드하고, 끝나면 `git worktree remove` 로 지운다.
+  - 서버: 두 빌드 모두 로컬·스테이징 서버와 시험 계정에 붙인다. 앱은 화면만 열어도 푸시 토큰 등록·자동 기록 같은 쓰기를 보낼 수 있으므로 운영 서버나 실제 사용자 계정으로 로그인시키지 않는다. 저장소 README·메모리에 적힌 로컬 실행 방법을 따르고, 운영 자격증명이 든 설정 파일은 쓰지 않는다. 시험 데이터는 한 번 만들어 두 빌드가 같이 본다.
+  - 짝 맞추기: 같은 기기·글자 크기·언어, 같은 계정·역할·데이터, 같은 탭·시트·스크롤 위치에서 찍는다. 바뀐 곳이 화면 아래에 있으면 양쪽에서 같은 거리만큼 스크롤(`adb shell input swipe`)해 한 묶음을 더 찍는다. 새로 생긴 화면은 `_after_only` 로 찍는다.
+  - 찍기: Android 는 `adb -s <기기> exec-out screencap -p > .playwright-mcp/final_test/<번호>_<화면>_android_before.png`, iOS 는 `xcrun simctl io <기기> screenshot .playwright-mcp/final_test/<번호>_<화면>_ios_before.png`. 파일 이름의 `<폭>` 자리에 `android` / `ios` 를 쓴다.
+  - 바뀐 곳 표시: 아래 웹용 코드는 앱에 쓸 수 없다. Android 는 `adb -s <기기> exec-out uiautomator dump /dev/tty` 에서 바뀐 요소(text·content-desc 로 찾는다)의 `bounds="[x1,y1][x2,y2]"` 를 읽어, 합칠 때 주소에 `&mark=x1,y1,x2,y2` 로 넘긴다(여러 개는 `;` 로 잇는다). 좌표는 스크린샷과 같은 기기 픽셀이다. 좌표를 얻지 못하면(iOS, 접근성 정보가 없는 화면) `&nomark` 로 합치고 근거 칸에 `표시 못 함(앱 좌표 없음)` 을 적는다.
+- **바뀐 곳 표시** (웹 화면): `변경 후`(`_after_only` 포함)를 찍기 직전에 아래 코드로 이번 변경으로 바뀐 요소 둘레에 자홍색 테두리 상자를 얹는다. `변경 전` 에는 걸지 않는다. 화면 위에 상자를 그릴 뿐 서버로 가는 요청은 없다.
   - `SELECTORS` 는 1단계 diff 에서 바뀐 요소를 가리키는 CSS 선택자다. class 로 잡기 어려우면 `a[href="/posts"]`, `[aria-label="…"]`, `main > section:nth-of-type(2)` 같은 속성·구조 선택자를 쓴다.
   - 바뀐 요소만, 화면에 보이는 것만 잡히게 좁힌다. 상자는 요소가 놓인 자리에 그리므로 접힌 아코디언 안, 캐러셀의 가려진 칸, 닫힌 메뉴 안의 같은 링크처럼 눈에 안 보이는 요소가 함께 잡히면 빈 자리에 상자가 생긴다. 지워진 요소는 그것이 있던 자리를 감싸는 가장 가까운 부모를, 화면 전체가 바뀌었으면 `body` 를 잡는다.
   - 반환값은 `<선택자>: N개` 목록이고, N 은 그린 상자 수다. `display:none` 처럼 크기가 없거나 페이지 밖에 있는 요소는 그리지 않고 세지도 않는다. N 이 화면에서 바뀐 요소 수와 다르면 선택자를 고쳐 다시 실행한다. 다시 실행하면 앞서 그린 상자는 지워진다. 목록 대신 에러가 났으면 일부만 그려졌을 수 있으니 고쳐서 다시 실행한다.
@@ -124,11 +131,18 @@
       if (pathname !== "/") return route.fulfill({ path: DIR + pathname }).catch(() => route.fulfill({ status: 404 }));
       const n = searchParams.get("n");
       if (!/^[\w-]+$/.test(n ?? "")) return route.fulfill({ status: 400, contentType: "text/plain; charset=utf-8", body: "n 은 영문·숫자·_·- 만 쓴다" });
+      // 앱 화면용: mark=x1,y1,x2,y2;... 는 스크린샷 픽셀 좌표. 웹 화면은 찍기 전에 상자를 그렸으므로 넘기지 않는다
+      const mark = searchParams.get("mark") ?? "";
+      if (mark && !/^\d+,\d+,\d+,\d+(;\d+,\d+,\d+,\d+)*$/.test(mark)) return route.fulfill({ status: 400, contentType: "text/plain; charset=utf-8", body: "mark 는 x1,y1,x2,y2 를 ; 로 잇는다" });
+      const boxes = mark.split(";").filter(Boolean).map((b) => {
+        const [x1, y1, x2, y2] = b.split(",").map(Number);
+        return `<i style="left:${x1 - 8}px;top:${y1 - 8}px;width:${x2 - x1 + 16}px;height:${y2 - y1 + 16}px"></i>`;
+      }).join("");
       return route.fulfill({
         contentType: "text/html; charset=utf-8",
-        body: `<style>body{display:flex;gap:24px;width:max-content;margin:0;padding:24px;background:#fff;font:700 28px sans-serif;align-items:flex-start}figure{margin:0}figcaption{margin-bottom:12px}img{display:block;border:1px solid #999}small{margin-left:12px;padding:2px 10px;border:4px solid #f0f;font-size:18px;vertical-align:middle}</style>
+        body: `<style>body{display:flex;gap:24px;width:max-content;margin:0;padding:24px;background:#fff;font:700 28px sans-serif;align-items:flex-start}figure{margin:0}figcaption{margin-bottom:12px}img{display:block;border:1px solid #999}small{margin-left:12px;padding:2px 10px;border:4px solid #f0f;font-size:18px;vertical-align:middle}figure>div{position:relative}i{position:absolute;box-sizing:border-box;border:4px solid #f0f}</style>
   <figure><figcaption>변경 전</figcaption><img src="/${n}_before.png" alt="${n}_before.png 없음"></figure>
-  <figure><figcaption>변경 후${searchParams.has("nomark") ? "" : "<small>바뀐 곳</small>"}</figcaption><img src="/${n}_after.png" alt="${n}_after.png 없음"></figure>`,
+  <figure><figcaption>변경 후${searchParams.has("nomark") ? "" : "<small>바뀐 곳</small>"}</figcaption><div><img src="/${n}_after.png" alt="${n}_after.png 없음">${boxes}</div></figure>`,
       });
     });
   }
@@ -143,7 +157,8 @@
   ```
   ~/Desktop/final_test_<프로젝트>_<YYYYMMDD-HHmm>/
   ├── 01_<화면>_1440.png   # 한 장 안에 왼쪽 변경 전 · 오른쪽 변경 후(바뀐 곳에 자홍색 테두리)
-  └── 01_<화면>_375.png
+  ├── 01_<화면>_375.png
+  └── 02_<화면>_android.png  # 앱 화면 (기기 이름이 폭 자리에)
   ```
 
 ### 5. 판정
@@ -168,6 +183,7 @@
 | 회귀-자동 | pytest | PASS | 132 passed |
 | 회귀-수동 | ... | FAIL(P1) | ... |
 | 화면 비교 | 글 목록 1440 | PASS | 01_posts_1440.png — 카드 간격만 변경 |
+| 화면 비교 | 글 목록 android | PASS | 02_posts_android.png — 변경 전 빌드 <sha>, 로컬 서버 · 시험 계정 |
 
 - 화면 변경 스크린샷: ~/Desktop/final_test_<프로젝트>_<YYYYMMDD-HHmm>/ (N 묶음, 변경 전 커밋 <sha> / 확인 못 함) / 화면 변경 없음
 - 실패 항목 재현 조건: ...
@@ -184,4 +200,6 @@
 - 특정 호스트만 막아 두고 다른 호스트로 나가는 쓰기(조회수·방문 통계 포함)를 놓치는 것.
 - 빌드·lint·타입체크 통과만으로 회귀 PASS 처리하는 것.
 - 한쪽만 찍었거나 경로·폭·상태가 다른 두 장을 한 묶음으로 합치는 것.
+- 앱 화면이 바뀌었는데 브라우저로 못 연다는 이유로 SKIP 하는 것. 에뮬레이터·시뮬레이터가 모두 없을 때만 SKIP 이다.
+- 앱 빌드를 운영 서버나 실제 사용자 계정에 로그인시켜 찍는 것.
 - FAIL 을 발견하고 이 커맨드 안에서 운영 코드를 수정·재배포하는 것.
