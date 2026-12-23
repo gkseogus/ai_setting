@@ -59,6 +59,7 @@ ai_setting/
 │   ├── backend_conventions.md      # 백엔드 글로벌 컨벤션 (11항목, 상수 분리·문서 업데이트·테스트 코드 포함)
 │   ├── mobile_conventions.md       # 모바일(Flutter) 글로벌 컨벤션 (14항목, 프론트엔드 컨벤션과 같은 절 구성)
 │   ├── error_handling.md           # 에러 처리 룰 (표면 vs 근본 판단, 5단계)
+│   ├── process_safety.md           # 프로세스 종료 규칙 (PID 우선, pkill 옵션은 패턴 앞)
 │   ├── pull_request_template.md    # PR 템플릿 원본
 │   ├── ai_setting.local.example.md # 개인 설정 예시 (setup.sh 가 ~/.claude/ai_setting.local.md 로 복사)
 │   ├── weekly_report_template.html # /weekly_report PDF 고정 디자인 (브라운/크림 톤, 브랜드명은 개인 설정)
@@ -85,6 +86,7 @@ ai_setting/
 │   ├── claude-setup.md             # 설치 및 설정 가이드 (상세)
 │   ├── product-management-ko.sh    # 기획 플러그인 스킬 설명 한글화
 │   ├── ponytail-ko.sh              # ponytail 플러그인 스킬 설명 한글화 (플러그인 업데이트 후 재실행)
+│   ├── pkill-guard.py              # 옵션 순서가 틀린 pkill/pgrep 을 막는 PreToolUse 훅 (점검: --self-test)
 │   └── settings.local.json         # 권한 설정 템플릿
 ├── LICENSE                         # MIT
 └── README.md
@@ -95,10 +97,10 @@ ai_setting/
 | 단계 | 내용 |
 |------|------|
 | 1 | Claude Code 설치 확인 (없으면 npm 설치) |
-| 2 | `~/.claude/commands/`, `~/.claude/hud/` 디렉토리 생성 |
-| 3 | `~/.claude/settings.json` 생성 (플러그인, HUD, 환경변수) |
+| 2 | `~/.claude/commands/`, `~/.claude/hud/`, `~/.claude/hooks/` 디렉토리 생성 |
+| 3 | `~/.claude/settings.json` 생성 (플러그인, HUD, 환경변수, 훅) + `claude/pkill-guard.py` 를 `~/.claude/hooks/` 에 복사 |
 | 4 | `~/.claude/settings.local.json` 복사 (권한 설정) |
-| 5 | `~/CLAUDE.md` 생성 (프론트엔드/백엔드/모바일/에러 처리 룰 참조, 기존 파일은 `~/CLAUDE.md.bak` 로 백업) |
+| 5 | `~/CLAUDE.md` 생성 (프론트엔드/백엔드/모바일/에러 처리/프로세스 종료 룰 참조, 기존 파일은 `~/CLAUDE.md.bak` 로 백업) |
 | 6 | `commands/*.md` 전부를 `{{AI_SETTING_DIR}}` → clone 경로로 치환해 `~/.claude/commands/` 에 등록 + `~/.claude/ai_setting.local.md` 가 없으면 예시 복사 |
 | 7 | OMC, Figma, Product Management(기획), Ponytail(최소 코드 모드) 플러그인 설치 + 기획·Ponytail 스킬 설명 한글화 |
 | 8 | MCP 서버 등록 (Playwright, GitHub CLI, GWS CLI, Notion, Atlassian) + Skill Creator 플러그인 |
