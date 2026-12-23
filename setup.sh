@@ -25,7 +25,7 @@ fi
 
 # 2. ~/.claude 디렉토리 구조 생성
 step 2 "디렉토리 구조 생성"
-mkdir -p ~/.claude/commands ~/.claude/hud
+mkdir -p ~/.claude/commands ~/.claude/hud ~/.claude/hooks
 
 # 3. settings.json 복사
 step 3 "settings.json 설정"
@@ -33,6 +33,8 @@ if [ -f ~/.claude/settings.json ]; then
   warn "settings.json 이미 존재 — 기존 파일 백업 후 덮어쓰기"
   cp ~/.claude/settings.json ~/.claude/settings.json.bak
 fi
+cp "$SCRIPT_DIR/claude/pkill-guard.py" ~/.claude/hooks/pkill-guard.py
+python3 ~/.claude/hooks/pkill-guard.py --self-test || warn "pkill 훅 점검 실패 — python3 를 확인하세요 (훅이 동작하지 않음)"
 cat > ~/.claude/settings.json << 'JSON'
 {
   "env": {
@@ -53,6 +55,17 @@ cat > ~/.claude/settings.json << 'JSON'
         "url": "https://github.com/Yeachan-Heo/oh-my-claudecode.git"
       }
     }
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "if": "Bash(pkill *)", "command": "python3 -I \"$HOME/.claude/hooks/pkill-guard.py\"" },
+          { "type": "command", "if": "Bash(pgrep *)", "command": "python3 -I \"$HOME/.claude/hooks/pkill-guard.py\"" }
+        ]
+      }
+    ]
   }
 }
 JSON
@@ -95,6 +108,10 @@ cat > ~/CLAUDE.md << CLAUDEMD
 모든 에러 / 버그 / 예외를 다룰 때 반드시 아래 룰(Triage → Root Cause → Fix → Verification → Report)을 따른다.
 정밀 검증이 필요한 상황에서는 \`/root_cause\` 슬래시 커맨드를 호출한다.
 @$SCRIPT_DIR/template/error_handling.md
+
+## Process Safety
+프로세스를 종료할 때 반드시 아래 규칙을 따른다.
+@$SCRIPT_DIR/template/process_safety.md
 CLAUDEMD
 echo "  ~/CLAUDE.md 생성 완료"
 
