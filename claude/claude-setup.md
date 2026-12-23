@@ -86,8 +86,27 @@ claude plugin install ponytail@ponytail
   },
   "env": {
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "if": "Bash(pkill *)", "command": "python3 -I \"$HOME/.claude/hooks/pkill-guard.py\"" },
+          { "type": "command", "if": "Bash(pgrep *)", "command": "python3 -I \"$HOME/.claude/hooks/pkill-guard.py\"" }
+        ]
+      }
+    ]
   }
 }
+```
+
+`hooks` 는 옵션이 패턴 뒤에 온 `pkill`·`pgrep` 을 실행 전에 막는다. macOS 는 패턴 뒤의 옵션을 검색어로 읽어 관계없는 프로세스까지 종료하기 때문이다. 훅 파일을 먼저 복사하고 점검한다 (setup.sh 가 자동 실행). 파일이 없으면 `pkill`·`pgrep` 이 모두 막힌다. `bash -c` 로 감싸거나 전체 경로(`/usr/bin/pkill`)로 쓴 명령은 막지 못한다.
+
+```bash
+mkdir -p ~/.claude/hooks
+cp claude/pkill-guard.py ~/.claude/hooks/pkill-guard.py
+python3 ~/.claude/hooks/pkill-guard.py --self-test
 ```
 
 ## 4. settings.local.json (권한 설정)
@@ -198,6 +217,10 @@ claude plugin install ponytail@ponytail
 모든 에러 / 버그 / 예외를 다룰 때 반드시 아래 룰(Triage → Root Cause → Fix → Verification → Report)을 따른다.
 정밀 검증이 필요한 상황에서는 `/root_cause` 슬래시 커맨드를 호출한다.
 @~/ai_setting/template/error_handling.md
+
+## Process Safety
+프로세스를 종료할 때 반드시 아래 규칙을 따른다.
+@~/ai_setting/template/process_safety.md
 ```
 
 ## 6. 커스텀 슬래시 커맨드
