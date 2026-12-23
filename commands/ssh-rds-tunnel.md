@@ -22,6 +22,7 @@ RDS에 터널을 열어 로컬에서 접속할 수 있게 합니다. SSM 포트�
    - 포트: {local_port}
    - 데이터베이스/유저 정보는 Secrets Manager 또는 .env 참조
    - 해당 항목 관련 `메모` 가 있으면 함께 안내
+5. 터널을 닫을 때는 이 포트의 프로세스만 끕니다. `lsof -nP -iTCP:{local_port} -sTCP:LISTEN` 으로 PID 와 명령(`ssh` 또는 `session-m…`)을 확인한 뒤 `kill {pid}` 합니다. 프로세스 이름으로 끄면 다른 터널까지 끊깁니다.
 
 ## 방식별 절차
 
