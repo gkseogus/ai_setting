@@ -33,6 +33,7 @@ cd ~/ai_setting
 | `## aeo_report` | `/aeo_report` | 기본 Vercel `팀/프로젝트` |
 | `## jira_project` | `/jira_project` | 사이트, 기본 프로젝트 키·담당자, 이슈 타입 이름, 필수 필드, 우선순위·transition id |
 | `## ssh-rds-tunnel` | `/ssh-rds-tunnel` | AWS 리전, RDS 터널 목록(이름·방식·게이트웨이·로컬 포트) |
+| `## zta_check` | `/zta_check` | 기본 회사 (인자로 회사를 주지 않았을 때 점검할 회사. 자사·타사를 가르는 기준) |
 
 값을 비워 두면 커맨드가 실행 중에 묻거나 기본 동작으로 처리합니다. 예를 들어 Jira 담당자는 현재 사용자, AWS 리전은 `aws configure` 값을 쓰고, 브랜드명은 보고서에서 생략합니다. Jira 의 우선순위·transition id·필수 필드는 `기본 프로젝트 키` 프로젝트에만 쓰고, 다른 프로젝트는 조회해서 씁니다.
 
@@ -62,6 +63,7 @@ ai_setting/
 │   ├── process_safety.md           # 프로세스 종료 규칙 (PID 우선, pkill 옵션은 패턴 앞)
 │   ├── pull_request_template.md    # PR 템플릿 원본
 │   ├── ai_setting.local.example.md # 개인 설정 예시 (setup.sh 가 ~/.claude/ai_setting.local.md 로 복사)
+│   ├── zta_checklist.md            # /zta_check 기준표 (KISA 제로트러스트 가이드라인 2.0 세부역량 52개의 확인 질문·볼 곳·원문 쪽 번호·NIST/CISA 대응)
 │   ├── weekly_report_template.html # /weekly_report PDF 고정 디자인 (브라운/크림 톤, 브랜드명은 개인 설정)
 │   ├── aeo_report_template.html    # /aeo_report PDF 고정 디자인 (브라운/크림 톤)
 │   └── aeo_report_gen.py           # /aeo_report 봇 분류·AEO 지표 계산·템플릿 채우기 생성기
@@ -81,7 +83,8 @@ ai_setting/
 │   ├── design_loop.md              # /design_loop 커맨드 (Figma → taste 구현 → Playwright 캡처 → Impeccable 검수)
 │   ├── final_test.md               # /final_test 커맨드 (운영 스모크 + 회귀 테스트 최종 판정)
 │   ├── slack_share.md              # /slack_share 커맨드 (작업·배포 슬랙 공유 글 추천)
-│   └── security_daily.md           # /security_daily 커맨드 (최신 보안 이슈 점검 → 노션 데일리 보고서)
+│   ├── security_daily.md           # /security_daily 커맨드 (최신 보안 이슈 점검 → 노션 데일리 보고서)
+│   └── zta_check.md                # /zta_check 커맨드 (제로트러스트 성숙도 점검 → Markdown + 노션 보고서)
 ├── claude/                         # Claude Code 세팅
 │   ├── claude-setup.md             # 설치 및 설정 가이드 (상세)
 │   ├── product-management-ko.sh    # 기획 플러그인 스킬 설명 한글화
@@ -146,6 +149,7 @@ ai_setting/
 | `/final_test` | 운영 최종 검증 — 변경 범위(`--since` 기준 git diff) 분석 → 스모크/회귀/화면 비교 체크리스트 승인 → 운영 **읽기 전용** 스모크(헬스체크·핵심 API·Playwright 375/1440 콘솔·네트워크 에러) → 회귀(pytest/vitest/CI 결과 + 읽기 전용 E2E + 변경 기능 수동 흐름) → 화면이 바뀐 곳은 변경 전·후를 나란히 합치고 변경 후에 바뀐 요소를 자홍색 테두리로 표시한 PNG 한 장씩 `~/Desktop/final_test_<프로젝트>_<일시>/` 에 저장(모바일 앱 화면은 Android 에뮬레이터·iOS 시뮬레이터에서 변경 전·후 빌드를 로컬 서버·시험 계정에 붙여 찍음) → PASS/FAIL/SKIP 표 + P0~P2 판정(롤백/핫픽스 권고). 쓰기 요청은 항목별 동의 필수, 수정은 `/root_cause` 로 위임 |
 | `/slack_share` | 작업·배포 내용을 슬랙 공유 글로 추천 — 유형(`배포` 프로젝트 채널 확인 요청 / `공지` 전사 `@channel` / `결과` 검증·논의 스레드 / `보안` 보안 점검 결과를 `#보안-점검` 에 전용 양식(영향 판정·조치·확인·남은 것)으로 / `공유` 자료·정보를 확인 요청 없이 짧게)별 양식(유형 목록은 커맨드 입력 시 회색 힌트로 표시). 제목에 `[의사결정 요청]`·`[검토 요청]`·`[현황 공유]` 를 구분해 붙이고(`공지` 는 `[공지]`), 결정·검토할 것을 제안·근거와 함께 맨 위에, 세부 데이터·기술 설명은 맨 아래 `참고사항` 에 둠. 첫 문장 존댓말 + 불릿 음슴체. 출력은 슬랙에 그대로 붙여 넣는 마크다운 원문(`-` 3단 리스트, `@이름` 멘션) + 확인 필요 목록, 슬랙 직접 전송은 명시 요청 시만 |
 | `/security_daily` | 최신 보안 이슈 데일리 점검 — 대상별 직전 기록 이후 나온 이슈를 검색해 대상 프로젝트의 레포·운영 실측(의존성·이미지·서버·DB·관리형 호스팅·CI 중 있는 것)과 대조 → `영향 있음`/`영향 가능`/`낮음`/`해당 없음`/`확인 못 함` 판정 → 노션 `보안 문서` 아래 `보안 데일리 점검 보고서 (YYYY-MM-DD)` 페이지에 음슴체로 기록. 점검은 읽기 전용, 조치(패치·재부팅)는 항목별 승인 후에만 진행하고 `/final_test`·`/jira_project` 와 연계. 특정 프로젝트 전용이 아니며 인자로 대상(레포 경로·레포 모음 디렉터리·서비스 이름, 비우면 현재 레포)·기간·계기 지정 |
+| `/zta_check` | 제로트러스트(ZTA) 성숙도 점검 — KISA 「제로트러스트 가이드라인 2.0」의 세부역량 52개(핵심요소 6개 + 교차기능 2개)를 `기존`/`초기`/`향상`/`최적화`/`해당 없음`/`확인 못 함` 으로 판정하고 개선 로드맵을 만들어, `~/Desktop/zta_check_<회사>_<날짜>/보고서.md` 와 노션 `<회사> > 보안 문서` 아래 `<대상> ZTA 점검 보고서 (YYYY-MM-DD)` 에 음슴체로 기록. 특정 회사 전용이 아니며 인자로 회사·대상(레포 경로·레포 모음 디렉터리·서비스 이름, 비우면 문서·질문지만)·`목표: <단계>`·`파일만`·`경로:` 지정. 증거는 실측(레포·인프라 코드·CI·클라우드 읽기 전용 조회)·문서·진술로 나눠 적고, 실측으로 못 채운 항목은 `질문지.md` 로 뽑아 `답변: <경로>` 로 받으면 같은 보고서를 갱신. 점검은 읽기 전용이고 능동 점검(포트 스캔·침투 시험)과 설정 변경은 하지 않음. CLI 조회 전에 로그인 계정이 그 회사 것인지 확인받고, 타사는 점검 동의 범위(승인자·조회 허용 범위·노션 보관 여부)를 먼저 받음. 기준표는 `template/zta_checklist.md`, 단계별 기준은 실행할 때 KISA 원문 PDF(`~/.claude/zta_check/`, 없으면 내려받음)에서 읽음 |
 
 ## 기획 플러그인
 
@@ -219,6 +223,15 @@ claude plugin install product-management@knowledge-work-plugins
 /security_daily ~/projects 최근 3일
 ```
 
+### /zta_check 사용 예시
+```
+/zta_check
+/zta_check 예시상사 ~/work/order 목표: 향상
+/zta_check 예시상사 파일만
+/zta_check 답변: ~/Desktop/zta_check_예시상사_2026-12-10/질문지.md
+```
+쓸 수 있는 옵션은 커맨드 입력 시 회색 힌트로 표시된다. 회사 이름만 주면 실측 없이 문서와 질문지로 점검한다. 담당자가 채운 질문지를 `답변:` 으로 주면 새 보고서를 만들지 않고 원래 보고서를 갱신한다.
+
 ## 보안 감사 스킬
 
 Cloudflare 공식 `security-audit` 스킬 ([cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill)). 10단계에서 `~/.claude/skills/security-audit` 에 설치된다.
@@ -231,7 +244,7 @@ npx -y skills add cloudflare/security-audit-skill --skill security-audit --agent
 - "이 코드베이스 보안 감사해줘"처럼 전체 감사·모의해킹·리포트를 명시적으로 요청하면 **전체 감사 모드**(정찰 → 커버리지 기반 헌팅 → 반증 검증 → `findings.json` → 독립 재검증 → 리포트 6단계)로 동작한다. 서브에이전트를 여러 개 띄우므로 비용이 크다.
 - 전체 감사 산출물은 기본 `~/security-audit-skill/<레포명>/run-<N>/` 에 저장된다. 레포 안에는 사용자가 경로를 직접 지정하고 그 디렉터리 전체가 git 에서 무시될 때만 쓴다. 아니면 외부 경로를 다시 묻는다.
 - 대상 코드 실행(빌드·테스트·퍼저 등)은 OS 수준 샌드박스가 외부 네트워크 차단·허용 목록 환경변수·scratch 경로에만 쓰기·CPU/메모리/시간 제한을 모두 갖출 때만 한다. 하나라도 없으면 실행하지 않고 해당 후보를 `needs_validation` 으로 남긴다.
-- `/security_daily` 는 새로 공개된 CVE·보안 이슈가 내 의존성·운영 환경에 해당하는지 대조하는 커맨드이고, `security-audit` 는 내 코드 자체의 취약점을 찾는 스킬이다.
+- `/security_daily` 는 새로 공개된 CVE·보안 이슈가 내 의존성·운영 환경에 해당하는지 대조하는 커맨드이고, `security-audit` 는 내 코드 자체의 취약점을 찾는 스킬이다. `/zta_check` 는 취약점이 아니라 구조(인증·망 분리·권한·로그 등)가 제로트러스트 원칙에 얼마나 가까운지를 성숙도 단계로 매기는 커맨드다.
 
 ```
 이 레포 보안 감사해줘
