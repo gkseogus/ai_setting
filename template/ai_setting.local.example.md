@@ -23,6 +23,9 @@
 - 우선순위 id: (예: `Highest` 1 / `High` 2 / `Medium` 3 / `Low` 4 / `Lowest` 5)
 - transition id: (예: 할 일 `11` / 진행 중 `21` / 완료 `31`)
 
+## zta_check
+- 기본 회사: (예: Acme Inc. — 인자로 회사를 주지 않았을 때 점검할 회사. 이 이름과 같으면 자사, 다르면 타사로 본다. 노션 `<회사> > 보안 문서` 의 회사 페이지 이름과 같게 적는다)
+
 ## ssh-rds-tunnel
 - AWS 리전: (예: ap-northeast-2)
 
